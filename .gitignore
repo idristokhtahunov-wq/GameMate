@@ -1,0 +1,19 @@
+
+# Зависимости
+node_modules/
+
+# Секретные данные
+.env
+
+# Настройки редактора
+.vscode/
+
+# База данных
+database/*.db
+database/*.sqlite
+
+# Архив проекта
+GameMate.zip
+
+# Логи
+*.log

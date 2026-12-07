@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — GameMate</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <h2>GameMate</h2>
+        <nav>
+            <a href="/">Главная</a>
+            <a href="players.html">Игроки</a>
+            <a href="profile.html">Профиль</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Вход и регистрация</h1>
+<p>Войди в аккаунт или создай новый.</p>
+
+        <form id="registerForm">
+            <input
+                type="text"
+                id="username"
+                placeholder="Имя пользователя"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Пароль (минимум 8 символов)"
+                required
+            >
+            <button type="button" id="loginButton">Войти</button>
+            <button type="submit">Зарегистрироваться</button>
+        </form>
+
+        <p id="message"></p>
+    </main>
+
+    <script src="js/main.js"></script>
+
+</body>
+</html>

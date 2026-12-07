@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль — GameMate</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <h2>GameMate</h2>
+        <nav>
+            <a href="/">Главная</a>
+            <a href="players.html">Игроки</a>
+            <a href="login.html">Вход</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Мой профиль</h1>
+
+        <div class="player-card">
+            <h3 id="profileName">Игрок</h3>
+           <p>Добро пожаловать в GameMate!</p>
+
+<h3>Информация об игроке</h3>
+
+<select id="profileGame">
+    <option value="">Выбери игру</option>
+    <option value="CS2">Counter-Strike 2</option>
+    <option value="Dota 2">Dota 2</option>
+    <option value="Valorant">Valorant</option>
+    <option value="Minecraft">Minecraft</option>
+</select>
+
+<select id="profileRank">
+    <option value="">Выбери ранг</option>
+    <option value="Silver">Silver</option>
+    <option value="Gold">Gold</option>
+    <option value="Platinum">Platinum</option>
+    <option value="Diamond">Diamond</option>
+    <option value="Без ранга">Без ранга</option>
+</select>
+
+<button id="saveProfile">Сохранить профиль</button>
+
+<p id="profileMessage"></p>
+            <button id="logoutButton">Выйти</button>
+        </div>
+    </main>
+
+    <script src="js/main.js"></script>
+
+</body>
+</html>
