@@ -1,16 +1,23 @@
+
 const express = require("express");
 const router = express.Router();
 const db = require("../database");
 const bcrypt = require("bcryptjs");
+
+// Ждём подключения и создания таблиц
+router.use((req, res, next) => {
+    db.ready.then(() => next()).catch(error => {
+        console.error("Ошибка базы:", error);
+        res.status(500).json({ message: "Ошибка подключения к базе данных" });
+    });
+});
 
 // Регистрация
 router.post("/register", async (req, res) => {
     const { username, password } = req.body;
 
     if (!username || !password) {
-        return res.status(400).json({
-            message: "Заполни все поля"
-        });
+        return res.status(400).json({ message: "Заполни все поля" });
     }
 
     if (password.length < 8) {
@@ -22,111 +29,108 @@ router.post("/register", async (req, res) => {
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        db.run(
-            "INSERT INTO users (username, password) VALUES (?, ?)",
-            [username, hashedPassword],
-            function (error) {
-                if (error) {
-                    return res.status(400).json({
-                        message: "Такой пользователь уже существует"
-                    });
-                }
-
-                res.status(201).json({
-                    message: "Регистрация успешна!",
-                    userId: this.lastID
-                });
-            }
+        const result = await db.query(
+            "INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id",
+            [username, hashedPassword]
         );
+
+        res.status(201).json({
+            message: "Регистрация успешна!",
+            userId: result.rows[0].id
+        });
     } catch (error) {
-        res.status(500).json({
-            message: "Ошибка сервера"
+        console.error(error);
+
+        res.status(error.code === "23505" ? 409 : 500).json({
+            message: error.code === "23505"
+                ? "Такой пользователь уже существует"
+                : "Ошибка сервера"
         });
     }
 });
-// Вход в аккаунт
-router.post("/login", (req, res) => {
+
+// Вход
+router.post("/login", async (req, res) => {
     const { username, password } = req.body;
 
-    db.get(
-        "SELECT * FROM users WHERE username = ?",
-        [username],
-        async (error, user) => {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка сервера"
-                });
-            }
+    if (!username || !password) {
+        return res.status(400).json({ message: "Заполни все поля" });
+    }
 
-            if (!user) {
-                return res.status(401).json({
-                    message: "Пользователь не найден"
-                });
-            }
+    try {
+        const result = await db.query(
+            "SELECT * FROM users WHERE username = $1",
+            [username]
+        );
 
-            const isPasswordValid = await bcrypt.compare(
-                password,
-                user.password
-            );
+        const user = result.rows[0];
 
-            if (!isPasswordValid) {
-                return res.status(401).json({
-                    message: "Неверный пароль"
-                });
-            }
-
-            res.json({
-                message: "Вход выполнен успешно!",
-                userId: user.id,
-                username: user.username
+        if (!user) {
+            return res.status(401).json({
+                message: "Пользователь не найден"
             });
         }
-    );
+
+        const valid = await bcrypt.compare(password, user.password);
+
+        if (!valid) {
+            return res.status(401).json({
+                message: "Неверный пароль"
+            });
+        }
+
+        res.json({
+            message: "Вход выполнен успешно!",
+            userId: user.id,
+            username: user.username
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка сервера" });
+    }
 });
+
 // Сохранение профиля
-router.post("/profile", (req, res) => {
+router.post("/profile", async (req, res) => {
     const { username, game, rank } = req.body;
 
     if (!username || !game || !rank) {
-        return res.status(400).json({
-            message: "Заполни все поля"
-        });
+        return res.status(400).json({ message: "Заполни все поля" });
     }
 
-    db.run(
-        "UPDATE users SET game = ?, rank = ? WHERE username = ?",
-        [game, rank, username],
-        function (error) {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка сохранения"
-                });
-            }
+    try {
+        const result = await db.query(
+            "UPDATE users SET game = $1, rank = $2 WHERE username = $3",
+            [game, rank, username]
+        );
 
-            res.json({
-                message: "Профиль сохранён!"
-            });
+        if (result.rowCount === 0) {
+            return res.status(404).json({ message: "Пользователь не найден" });
         }
-    );
-});
-// Получение списка игроков
-router.get("/players", (req, res) => {
-    db.all(
-        "SELECT id, username, game, rank FROM users WHERE game IS NOT NULL",
-        [],
-        (error, players) => {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка получения игроков"
-                });
-            }
 
-            res.json(players);
-        }
-    );
+        res.json({ message: "Профиль сохранён!" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка сохранения" });
+    }
 });
+
+// Список игроков
+router.get("/players", async (req, res) => {
+    try {
+        const result = await db.query(
+            "SELECT id, username, game, rank FROM users WHERE game IS NOT NULL"
+        );
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка получения игроков" });
+    }
+});
+
 // Отправка приглашения
-router.post("/invite", (req, res) => {
+router.post("/invite", async (req, res) => {
     const { sender, receiver } = req.body;
 
     if (!sender || !receiver) {
@@ -135,167 +139,142 @@ router.post("/invite", (req, res) => {
         });
     }
 
-    db.run(
-        "INSERT INTO invitations (sender, receiver) VALUES (?, ?)",
-        [sender, receiver],
-        (error) => {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка сохранения приглашения"
-                });
-            }
+    try {
+        await db.query(
+            "INSERT INTO invitations (sender, receiver) VALUES ($1, $2)",
+            [sender, receiver]
+        );
 
-            res.json({
-                message: "Приглашение отправлено!"
-            });
-        }
-    );
+        res.json({ message: "Приглашение отправлено!" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Ошибка сохранения приглашения"
+        });
+    }
 });
-// Получение моих приглашений
-router.get("/invitations/:username", (req, res) => {
-    const username = req.params.username;
 
-    db.all(
-        "SELECT id, sender, created_at, status FROM invitations WHERE receiver = ? ORDER BY id DESC",
-        [username],
-        (error, invitations) => {
-            if (error) {
-                console.log("ОШИБКА SQL:", error.message);
+// Мои приглашения
+router.get("/invitations/:username", async (req, res) => {
+    try {
+        const result = await db.query(
+            `SELECT id, sender, created_at, status
+             FROM invitations
+             WHERE receiver = $1
+             ORDER BY id DESC`,
+            [req.params.username]
+        );
 
-                return res.status(500).json({
-                    message: error.message
-                });
-            }
-
-            res.json(invitations);
-        }
-    );
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка загрузки приглашений" });
+    }
 });
+
 // Принятие или отклонение приглашения
-router.post("/invitations/:id/status", (req, res) => {
+router.post("/invitations/:id/status", async (req, res) => {
     const { status, username } = req.body;
-    const invitationId = req.params.id;
 
-    if (!["accepted", "declined"].includes(status)) {
-        return res.status(400).json({
-            message: "Неверный статус"
-        });
+    if (!["accepted", "declined"].includes(status) || !username) {
+        return res.status(400).json({ message: "Неверные данные" });
     }
 
-    if (!username) {
-        return res.status(400).json({
-            message: "Не указан пользователь"
-        });
-    }
+    try {
+        const result = await db.query(
+            `UPDATE invitations
+             SET status = $1
+             WHERE id = $2 AND receiver = $3 AND status = 'pending'`,
+            [status, req.params.id, username]
+        );
 
-    db.run(
-        `UPDATE invitations
-         SET status = ?
-         WHERE id = ? AND receiver = ? AND status = 'pending'`,
-        [status, invitationId, username],
-        function (error) {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка обновления приглашения"
-                });
-            }
-
-            if (this.changes === 0) {
-                return res.status(404).json({
-                    message: "Приглашение не найдено"
-                });
-            }
-
-            res.json({
-                message: status === "accepted"
-                    ? "Приглашение принято!"
-                    : "Приглашение отклонено!"
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                message: "Приглашение не найдено"
             });
         }
-    );
+
+        res.json({
+            message: status === "accepted"
+                ? "Приглашение принято!"
+                : "Приглашение отклонено!"
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Ошибка обновления приглашения"
+        });
+    }
 });
-// Получение уведомлений
-router.get("/notifications/:username", (req, res) => {
-    const username = req.params.username;
 
-    db.all(
-        `SELECT id, receiver, status, created_at
-         FROM invitations
-         WHERE sender = ?
-         AND status IN ('accepted', 'declined')
-         ORDER BY id DESC`,
-        [username],
-        (error, notifications) => {
-            if (error) {
-                console.log("Ошибка уведомлений:", error.message);
+// Уведомления
+router.get("/notifications/:username", async (req, res) => {
+    try {
+        const result = await db.query(
+            `SELECT id, receiver, status, created_at
+             FROM invitations
+             WHERE sender = $1
+             AND status IN ('accepted', 'declined')
+             ORDER BY id DESC`,
+            [req.params.username]
+        );
 
-                return res.status(500).json({
-                    message: "Ошибка загрузки уведомлений"
-                });
-            }
-
-            res.json(notifications);
-        }
-    );
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Ошибка загрузки уведомлений"
+        });
+    }
 });
+
 // Отправка сообщения
-router.post("/messages", (req, res) => {
+router.post("/messages", async (req, res) => {
     const { sender, receiver, message } = req.body;
 
     if (!sender || !receiver || !message) {
-        return res.status(400).json({
-            message: "Заполни все поля"
-        });
+        return res.status(400).json({ message: "Заполни все поля" });
     }
 
-    db.run(
-        "INSERT INTO messages (sender, receiver, message) VALUES (?, ?, ?)",
-        [sender, receiver, message],
-        function (error) {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка отправки сообщения"
-                });
-            }
+    try {
+        await db.query(
+            "INSERT INTO messages (sender, receiver, message) VALUES ($1, $2, $3)",
+            [sender, receiver, message]
+        );
 
-            res.json({
-                message: "Сообщение отправлено!"
-            });
-        }
-    );
+        res.json({ message: "Сообщение отправлено!" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка отправки сообщения" });
+    }
 });
 
-// Получение переписки
-router.get("/messages/:user1/:user2", (req, res) => {
+// Переписка
+router.get("/messages/:user1/:user2", async (req, res) => {
     const { user1, user2 } = req.params;
 
-    db.all(
-        `SELECT * FROM messages
-         WHERE (sender = ? AND receiver = ?)
-         OR (sender = ? AND receiver = ?)
-         ORDER BY id ASC`,
-        [user1, user2, user2, user1],
-        (error, messages) => {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка загрузки сообщений"
-                });
-            }
+    try {
+        const result = await db.query(
+            `SELECT * FROM messages
+             WHERE (sender = $1 AND receiver = $2)
+             OR (sender = $2 AND receiver = $1)
+             ORDER BY id ASC`,
+            [user1, user2]
+        );
 
-            res.json(messages);
-        }
-    );
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка загрузки сообщений" });
+    }
 });
 
-
-// Добавление игрока в избранное
-router.post("/favorites", (req, res) => {
+// Добавление в избранное
+router.post("/favorites", async (req, res) => {
     const { username, favorite_username } = req.body;
 
     if (!username || !favorite_username) {
-        return res.status(400).json({
-            message: "Не указаны пользователи"
-        });
+        return res.status(400).json({ message: "Не указаны пользователи" });
     }
 
     if (username === favorite_username) {
@@ -304,70 +283,60 @@ router.post("/favorites", (req, res) => {
         });
     }
 
-    db.run(
-        `INSERT INTO favorites (username, favorite_username)
-         VALUES (?, ?)`,
-        [username, favorite_username],
-        (error) => {
-            if (error) {
-                if (error.code === "SQLITE_CONSTRAINT") {
-                    return res.status(409).json({
-                        message: "Игрок уже в избранном"
-                    });
-                }
+    try {
+        await db.query(
+            `INSERT INTO favorites (username, favorite_username)
+             VALUES ($1, $2)`,
+            [username, favorite_username]
+        );
 
-                return res.status(500).json({
-                    message: "Ошибка добавления"
-                });
-            }
+        res.json({ message: "Игрок добавлен в избранное!" });
+    } catch (error) {
+        console.error(error);
 
-            res.json({ message: "Игрок добавлен в избранное!" });
-        }
-    );
+        res.status(error.code === "23505" ? 409 : 500).json({
+            message: error.code === "23505"
+                ? "Игрок уже в избранном"
+                : "Ошибка добавления"
+        });
+    }
 });
 
-// Получение избранных игроков
-router.get("/favorites/:username", (req, res) => {
-    db.all(
-        `SELECT favorite_username FROM favorites
-         WHERE username = ?`,
-        [req.params.username],
-        (error, players) => {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка загрузки избранного"
-                });
-            }
+// Получение избранного
+router.get("/favorites/:username", async (req, res) => {
+    try {
+        const result = await db.query(
+            "SELECT favorite_username FROM favorites WHERE username = $1",
+            [req.params.username]
+        );
 
-            res.json(players);
-        }
-    );
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка загрузки избранного" });
+    }
 });
 
-// Удаление игрока из избранного
-router.delete("/favorites", (req, res) => {
+// Удаление из избранного
+router.delete("/favorites", async (req, res) => {
     const { username, favorite_username } = req.body;
 
     if (!username || !favorite_username) {
-        return res.status(400).json({
-            message: "Не указаны пользователи"
-        });
+        return res.status(400).json({ message: "Не указаны пользователи" });
     }
 
-    db.run(
-        `DELETE FROM favorites
-         WHERE username = ? AND favorite_username = ?`,
-        [username, favorite_username],
-        function (error) {
-            if (error) {
-                return res.status(500).json({
-                    message: "Ошибка удаления"
-                });
-            }
+    try {
+        await db.query(
+            `DELETE FROM favorites
+             WHERE username = $1 AND favorite_username = $2`,
+            [username, favorite_username]
+        );
 
-            res.json({ message: "Игрок удалён из избранного!" });
-        }
-    );
+        res.json({ message: "Игрок удалён из избранного!" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Ошибка удаления" });
+    }
 });
 
 module.exports = router;

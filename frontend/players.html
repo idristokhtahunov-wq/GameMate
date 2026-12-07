@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Игроки — GameMate</title>
+    <title>Избранное — GameMate</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,48 +19,19 @@
             <a href="profile.html">Профиль</a>
             <a href="notifications.html">Уведомления</a>
             <a href="chat.html">Чат</a>
+            <a href="favorites.html">Избранное</a>
         </nav>
     </header>
 
     <main>
-        <h1>Найди напарника</h1>
-        <p>Выбери игру и найди игрока для совместной игры.</p>
+        <h1>Избранные игроки</h1>
+        <p>Здесь находятся игроки, которых ты добавил в избранное.</p>
 
-        <select id="game">
-            <option value="">Все игры</option>
-            <option value="CS2">Counter-Strike 2</option>
-            <option value="Dota 2">Dota 2</option>
-            <option value="Valorant">Valorant</option>
-            <option value="Minecraft">Minecraft</option>
-        </select>
-
-        <div id="players" class="players-list">
-
-            <div class="player-card">
-                <h3>Shadow</h3>
-                <p class="game">CS2</p>
-                <p>Ранг: Silver</p>
-                <button>Пригласить</button>
-            </div>
-
-            <div class="player-card">
-                <h3>Dragon</h3>
-                <p class="game">Dota 2</p>
-                <p>Ранг: Archon</p>
-                <button>Пригласить</button>
-            </div>
-
-            <div class="player-card">
-                <h3>Sniper</h3>
-                <p class="game">Valorant</p>
-                <p>Ранг: Gold</p>
-                <button>Пригласить</button>
-            </div>
-
-        </div>
+        <div id="favorites" class="players-list"></div>
     </main>
 
     <script src="js/main.js"></script>
 
 </body>
 </html>
+
