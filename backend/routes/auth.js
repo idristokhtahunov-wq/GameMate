@@ -339,4 +339,38 @@ router.delete("/favorites", async (req, res) => {
     }
 });
 
+
+// Удаление своей карточки из поиска игроков
+router.delete("/players/me", async (req, res) => {
+    const { username } = req.body;
+
+    if (!username) {
+        return res.status(400).json({
+            message: "Не удалось определить пользователя"
+        });
+    }
+
+    try {
+        const result = await db.query(
+            "UPDATE users SET game = NULL, rank = NULL WHERE username = $1",
+            [username]
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                message: "Пользователь не найден"
+            });
+        }
+
+        res.json({
+            message: "Твоя карточка удалена из поиска!"
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Ошибка удаления карточки"
+        });
+    }
+});
+
 module.exports = router;

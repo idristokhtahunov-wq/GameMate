@@ -150,6 +150,43 @@ if (playersContainer) {
                 button.textContent = "Пригласить";
 
 
+            
+const currentUsername = localStorage.getItem("username");
+
+if (currentUsername === player.username) {
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Удалить мою карточку";
+
+    deleteButton.addEventListener("click", async function () {
+        if (!confirm("Ты действительно хочешь удалить свою карточку из поиска?")) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/api/auth/players/me", {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ username: currentUsername })
+            });
+
+            const data = await response.json();
+            alert(data.message);
+
+            if (response.ok) {
+                loadPlayers();
+            }
+        } catch (error) {
+            alert("Ошибка соединения с сервером.");
+        }
+    });
+
+    card.appendChild(deleteButton);
+}
+
+
+
 
 const favoriteButton = document.createElement("button");
 favoriteButton.textContent = "⭐ В избранное";

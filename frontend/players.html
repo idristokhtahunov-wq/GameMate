@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Избранное — GameMate</title>
+    <title>Игроки — GameMate</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,21 +17,31 @@
             <a href="login.html">Вход</a>
             <a href="players.html">Игроки</a>
             <a href="profile.html">Профиль</a>
+            <a href="invitations.html">Приглашения</a>
             <a href="notifications.html">Уведомления</a>
-            <a href="chat.html">Чат</a>
             <a href="favorites.html">Избранное</a>
+            <a href="chat.html">Чат</a>
         </nav>
     </header>
 
     <main>
-        <h1>Избранные игроки</h1>
-        <p>Здесь находятся игроки, которых ты добавил в избранное.</p>
+        <h1>Поиск игроков</h1>
+        <p>Найди игроков для совместной игры!</p>
 
-        <div id="favorites" class="players-list"></div>
+        <select id="game">
+            <option value="">Все игры</option>
+            <option value="CS2">CS2</option>
+            <option value="Dota 2">Dota 2</option>
+            <option value="Valorant">Valorant</option>
+            <option value="Minecraft">Minecraft</option>
+        </select>
+
+        <div id="players" class="players-list"></div>
     </main>
 
     <script src="js/main.js"></script>
 
 </body>
 </html>
+
 
