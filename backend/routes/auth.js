@@ -18,7 +18,12 @@ router.use((req, res, next) => {
 router.post("/register", async (req, res) => {
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (
+        typeof username !== "string" ||
+        typeof password !== "string" ||
+        !username.trim() ||
+        !password.trim()
+    ) {
         return res.status(400).json({ message: "Заполни все поля" });
     }
 
@@ -33,7 +38,7 @@ router.post("/register", async (req, res) => {
 
         const result = await db.query(
             "INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id",
-            [username, hashedPassword]
+            [username.trim(), hashedPassword]
         );
 
         res.status(201).json({
