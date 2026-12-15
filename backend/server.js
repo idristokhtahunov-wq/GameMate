@@ -9,7 +9,9 @@ const authRoutes = require("./routes/auth");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+// Ограничиваем размер JSON-запроса
+app.use(express.json({ limit: "10kb" }));
+
 app.use("/api/auth", authRoutes);
 
 app.use(express.static(

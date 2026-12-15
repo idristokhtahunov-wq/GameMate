@@ -1,4 +1,9 @@
+
 const { Pool } = require("pg");
+
+if (!process.env.DATABASE_URL) {
+    throw new Error("Не задана переменная DATABASE_URL");
+}
 
 const db = new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -8,6 +13,9 @@ const db = new Pool({
 });
 
 db.ready = (async () => {
+    // Проверяем подключение к базе данных
+    await db.query("SELECT 1");
+
     await db.query(`
         CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY,
@@ -55,3 +63,4 @@ db.on("error", (error) => {
 });
 
 module.exports = db;
+

@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 const db = require("../database");
@@ -7,7 +8,9 @@ const bcrypt = require("bcryptjs");
 router.use((req, res, next) => {
     db.ready.then(() => next()).catch(error => {
         console.error("Ошибка базы:", error);
-        res.status(500).json({ message: "Ошибка подключения к базе данных" });
+        res.status(500).json({
+            message: "Ошибка подключения к базе данных"
+        });
     });
 });
 
@@ -66,7 +69,7 @@ router.post("/login", async (req, res) => {
 
         if (!user) {
             return res.status(401).json({
-                message: "Пользователь не найден"
+                message: "Неверное имя пользователя или пароль"
             });
         }
 
@@ -74,7 +77,7 @@ router.post("/login", async (req, res) => {
 
         if (!valid) {
             return res.status(401).json({
-                message: "Неверный пароль"
+                message: "Неверное имя пользователя или пароль"
             });
         }
 
@@ -337,7 +340,6 @@ router.delete("/favorites", async (req, res) => {
         res.status(500).json({ message: "Ошибка удаления" });
     }
 });
-
 
 // Удаление своей карточки из поиска игроков
 router.delete("/players/me", async (req, res) => {
