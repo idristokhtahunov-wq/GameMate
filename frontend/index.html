@@ -1,33 +1,344 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GameMate</title>
+    <title>GameMate — Играй вместе</title>
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            background: #0d0b18;
+            color: #f5f3ff;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        header {
+            background: #171326;
+            padding: 20px 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            border-bottom: 1px solid #30264b;
+        }
+
+        header h2 {
+            color: #a78bfa;
+            margin: 0;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        nav a {
+            color: #c4bdd8;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        nav a:hover {
+            color: #a78bfa;
+        }
+
+        main {
+            max-width: 1150px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #251744, #17152d);
+            border: 1px solid #49336d;
+            border-radius: 20px;
+            padding: 38px;
+            margin-bottom: 35px;
+        }
+
+        .hero h1 {
+            font-size: 38px;
+            margin: 0 0 12px;
+        }
+
+        .hero p {
+            color: #c4bdd8;
+            line-height: 1.6;
+        }
+
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .section-title h2 {
+            margin: 0;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .filter-btn, .primary-btn, .join-btn {
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 17px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .filter-btn {
+            background: #211b35;
+            color: #d6ccec;
+            border: 1px solid #403354;
+        }
+
+        .filter-btn.active {
+            background: #7044c5;
+            color: white;
+        }
+
+        .primary-btn {
+            background: #8955e8;
+            color: white;
+        }
+
+        .primary-btn:hover, .join-btn:hover {
+            background: #a477f5;
+        }
+
+        .lobbies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .lobby-card {
+            background: #191529;
+            border: 1px solid #34294b;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .lobby-card h3 {
+            margin-top: 0;
+            color: #c4a5ff;
+        }
+
+        .lobby-card p {
+            color: #c4bdd8;
+            font-size: 14px;
+        }
+
+        .join-btn {
+            width: 100%;
+            margin-top: 10px;
+            background: #7044c5;
+            color: white;
+        }
+
+        .join-btn:disabled {
+            background: #514767;
+            cursor: not-allowed;
+        }
+
+        .empty {
+            color: #aaa0bd;
+            padding: 25px;
+            background: #191529;
+            border-radius: 12px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000b;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 1000;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 420px;
+            background: #191529;
+            border: 1px solid #49336d;
+            border-radius: 16px;
+            padding: 25px;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+        }
+
+        .modal-content input,
+        .modal-content select {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border-radius: 8px;
+            border: 1px solid #493b60;
+            background: #0f0d19;
+            color: white;
+        }
+
+        .modal-content label {
+            color: #c4bdd8;
+            font-size: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .cancel-btn {
+            background: #393148;
+            color: white;
+            border: 0;
+            border-radius: 9px;
+            padding: 11px 17px;
+            cursor: pointer;
+        }
+
+        #lobbyMessage {
+            color: #c4a5ff;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .hero {
+                padding: 24px;
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-    <header>
-        <h2>GameMate</h2>
+<header>
+    <h2>GameMate</h2>
 
- <nav>
-    <a href="/">Главная</a>
-    <a href="login.html">Вход</a>
-    <a href="players.html">Игроки</a>
-    <a href="profile.html">Профиль</a>
-    <a href="invitations.html">Приглашения</a>
-    <a href="notifications.html">Уведомления</a>
-    <a href="favorites.html">Избранное</a>
-    <a href="chat.html">Чат</a>
-</nav>
-    </header>
+    <nav>
+        <a href="/">Главная</a>
+        <a href="login.html">Вход</a>
+        <a href="players.html">Игроки</a>
+        <a href="profile.html">Профиль</a>
+        <a href="invitations.html">Приглашения</a>
+        <a href="notifications.html">Уведомления</a>
+        <a href="favorites.html">Избранное</a>
+        <a href="chat.html">Чат</a>
+    </nav>
+</header>
 
-    <main>
-        <h1>Играй вместе!</h1>
-        <p>Находи игроков и создавай свою команду.</p>
-        <a href="players.html" class="button">Найти игрока</a>
-    </main>
+<main>
+    <section class="hero">
+        <h1>Играй вместе с GameMate!</h1>
+        <p>
+            Находи команду, создавай игровые комнаты
+            и приглашай других игроков.
+        </p>
+        <button class="primary-btn"
+                onclick="document.getElementById('lobbiesSection').scrollIntoView({behavior:'smooth'})">
+            Найти команду
+        </button>
+    </section>
+
+    <section id="lobbiesSection">
+        <div class="section-title">
+            <h2>Игровые комнаты</h2>
+            <button class="primary-btn" id="openCreateLobby">
+                + Создать комнату
+            </button>
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" data-game="">Все игры</button>
+            <button class="filter-btn" data-game="CS2">CS2</button>
+            <button class="filter-btn" data-game="Dota 2">Dota 2</button>
+            <button class="filter-btn" data-game="Valorant">Valorant</button>
+            <button class="filter-btn" data-game="Minecraft">Minecraft</button>
+        </div>
+
+        <div id="lobbiesList" class="lobbies-grid">
+            <div class="empty">Загрузка комнат...</div>
+        </div>
+
+        <p id="lobbyMessage"></p>
+    </section>
+</main>
+
+<div class="modal" id="createLobbyModal">
+    <div class="modal-content">
+        <h2>Создать комнату</h2>
+
+        <form id="createLobbyForm">
+            <label for="lobbyTitle">Название комнаты</label>
+            <input id="lobbyTitle" type="text"
+                   placeholder="Например, Ищем команду" required>
+
+            <label for="lobbyGame">Игра</label>
+            <select id="lobbyGame" required>
+                <option value="CS2">CS2</option>
+                <option value="Dota 2">Dota 2</option>
+                <option value="Valorant">Valorant</option>
+                <option value="Minecraft">Minecraft</option>
+            </select>
+
+            <label for="lobbyRank">Ранг</label>
+            <input id="lobbyRank" type="text"
+                   placeholder="Например, Silver" required>
+
+            <label for="lobbyMaxPlayers">Количество игроков</label>
+            <select id="lobbyMaxPlayers">
+                <option value="2">2 игрока</option>
+                <option value="3">3 игрока</option>
+                <option value="4">4 игрока</option>
+                <option value="5" selected>5 игроков</option>
+                <option value="6">6 игроков</option>
+                <option value="10">10 игроков</option>
+            </select>
+
+            <div class="modal-actions">
+                <button type="submit" class="primary-btn">
+                    Создать
+                </button>
+                <button type="button" class="cancel-btn"
+                        id="closeCreateLobby">
+                    Отмена
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/lobbies.js"></script>
 
 </body>
 </html>

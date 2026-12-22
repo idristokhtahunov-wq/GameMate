@@ -7,13 +7,10 @@ if (!process.env.DATABASE_URL) {
 
 const db = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: {
-        rejectUnauthorized: false
-    }
+    ssl: { rejectUnauthorized: false }
 });
 
 db.ready = (async () => {
-    // Проверяем подключение к базе данных
     await db.query("SELECT 1");
 
     await db.query(`
@@ -55,6 +52,29 @@ db.ready = (async () => {
         )
     `);
 
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS lobbies (
+            id SERIAL PRIMARY KEY,
+            title TEXT NOT NULL,
+            game TEXT NOT NULL,
+            rank TEXT NOT NULL,
+            max_players INTEGER NOT NULL CHECK (max_players BETWEEN 2 AND 10),
+            creator TEXT NOT NULL,
+            status TEXT DEFAULT 'open',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS lobby_members (
+            id SERIAL PRIMARY KEY,
+            lobby_id INTEGER NOT NULL REFERENCES lobbies(id) ON DELETE CASCADE,
+            username TEXT NOT NULL,
+            joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(lobby_id, username)
+        )
+    `);
+
     console.log("GameMate: PostgreSQL подключена!");
 })();
 
@@ -63,4 +83,3 @@ db.on("error", (error) => {
 });
 
 module.exports = db;
-
